@@ -19,11 +19,9 @@ investigation findings, or other structured output the user wants kept. If uncle
 
 **Base directory:** `$DOCS_DIR/`
 
-Run the ranking script from the session's working directory:
+In a POSIX-compatible shell, source the active client's environment file. For Codex use `${CODEX_HOME:-$HOME/.codex}/env`. For Claude Code use `$HOME/.claude/env`. On Windows use Git Bash for the POSIX env file. Keep the file contents private. If the env file is absent, use an explicitly supplied or verified vault path.
 
-```bash
-. ~/.claude/env && python3 ~/.claude/skills/save-doc/scripts/suggest-path.py
-```
+From the project working directory, run this skill's `scripts/suggest-path.py` with Python, in the same shell as the environment load or passing the resolved `--docs-dir`. The helper only reads the existing directory.
 
 It matches the current repo against each folder's `project:` frontmatter and path names, and
 prints ranked candidates (with recent filenames), the full folder map, or a proposed new folder.
@@ -43,22 +41,9 @@ prints ranked candidates (with recent filenames), the full folder map, or a prop
 - Date-prefixed for chronological sorting
 - Exception: timeless docs (runbooks, guides) skip the date prefix
 
-## Step 3: Propose and Confirm
+## Step 3: Resolve the Destination
 
-**ALWAYS confirm before saving. Never save without explicit approval.**
-
-Present to user:
-
-```
-저장 경로: workspace/cochl/security/benchmark/2026-03-20-onnx-vs-trt-cosine.md
-내용: ONNX vs TRT-FP16 cosine similarity 비교 결과 (120 파일, 114-dim)
-
-이대로 저장할까요?
-```
-
-When the folder is new, add a line such as `새 폴더: cochl/payment-v2/ (기존 매칭 없음)`.
-
-Wait for confirmation; use a different path if the user gives one.
+Use a destination already authorized by the user or established by project guidance. If a new destination is ambiguous, show the proposed path and a one-line description, and clarify before writing.
 
 ## Step 4: Format and Save
 
@@ -92,13 +77,7 @@ Content organized with tables, code blocks as appropriate
   `tags: a,b,c` parses as one string that Obsidian shows as a single invalid tag. Tag
   characters are letters, digits, `_`, `-`, `/`, and a tag cannot be all digits
 
-Resolve the full path first, then save with the Write tool:
-
-```bash
-. ~/.claude/env && mkdir -p "$DOCS_DIR/PARENT_DIR" && echo "$DOCS_DIR/PATH"
-```
-
-Then use the Write tool to create the file at the resolved absolute path.
+Resolve the full path under the verified docs directory. Re-read an existing file immediately before editing, then verify the saved content by reading it back.
 
 ## Step 5: Confirm Save
 

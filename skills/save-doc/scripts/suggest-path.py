@@ -2,7 +2,7 @@
 """Rank $DOCS_DIR folders as save targets for the current project (git root, else cwd).
 
 Usage:
-    suggest-path.py [--cwd PATH]
+    suggest-path.py [--cwd PATH] [--docs-dir PATH]
 
 Signals, strongest first:
   - docs in the folder carry `project:` frontmatter matching the repo name
@@ -100,14 +100,12 @@ def print_folder_map(folders: dict[str, dict]) -> None:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--cwd', default=os.getcwd())
+    parser.add_argument('--docs-dir', type=Path, default=os.environ.get('DOCS_DIR'))
     args = parser.parse_args()
 
-    docs_env = os.environ.get('DOCS_DIR')
-    if not docs_env:
-        print("Error: DOCS_DIR is not set. Run '. ~/.claude/env' first.", file=sys.stderr)
-        sys.exit(1)
-    docs_dir = Path(docs_env)
-    docs_dir.mkdir(parents=True, exist_ok=True)
+    docs_dir = args.docs_dir
+    if docs_dir is None or not docs_dir.is_dir():
+        parser.error('set DOCS_DIR or pass --docs-dir for an existing directory')
 
     folders = scan_docs(docs_dir)
     root = project_root(Path(args.cwd))

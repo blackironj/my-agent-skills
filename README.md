@@ -66,8 +66,8 @@ Register it in `~/.claude/settings.json` as shown in Step 3 below.
 ### Step 1: Install skills
 
 ```bash
-git clone https://github.com/blackironj/my-claude-code.git
-cd my-claude-code
+git clone https://github.com/blackironj/my-claude-skills.git
+cd my-claude-skills
 
 # Symlink (recommended — edits apply immediately)
 ln -s "$(pwd)/skills/"* ~/.claude/skills/
@@ -79,6 +79,23 @@ cp -r skills/save-doc ~/.claude/skills/
 cp -r skills/ideate ~/.claude/skills/
 cp skills/shared_utils.py ~/.claude/skills/
 ```
+
+For a selective Windows setup, run from the checkout to link just the shared ideation and document skills:
+
+```powershell
+foreach ($client in '.claude', '.agents') {
+    $skills = Join-Path $HOME "$client/skills"
+    New-Item -ItemType Directory -Force -Path $skills | Out-Null
+    foreach ($name in 'ideate', 'save-doc') {
+        $link = Join-Path $skills $name
+        if (-not (Test-Path -LiteralPath $link)) {
+            New-Item -ItemType Junction -Path $link -Target (Join-Path $PWD "skills/$name") | Out-Null
+        }
+    }
+}
+```
+
+For Codex, supply the verified `DOCS_DIR` through the Codex env file. `save-doc` can open an identified handoff directly with this setup.
 
 ### Step 2: Create `~/.claude/env` (per machine)
 

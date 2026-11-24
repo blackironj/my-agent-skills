@@ -9,10 +9,7 @@ an onboarding guide for a teammate) is a regular doc: skip this file.
 
 ## Path and filename
 
-- First look for earlier handoffs of this work, by topic or project name:
-  ```bash
-  . ~/.claude/env && python3 ~/.claude/skills/recall/scripts/recall-day.py handoffs --name NAME
-  ```
+- If the user names a handoff, open that document directly. When asked to find an earlier handoff, search the resolved project folder's `_session-handoff/` notes by filename and verify the topic in frontmatter.
 - Continuing work: save in the same `_session-handoff/` folder as the newest match and reuse its
   topic slug (`spec-auth`, not a new name each time). This overrides Step 2's ranking
 - New work: `<folder>/_session-handoff/`, where `<folder>` is what Step 2 picks; create it if
@@ -56,10 +53,4 @@ Write in the session's language. Every section is required; write "없음" rathe
 Collect facts, don't recall them: run `git -C <repo> status -sb`, `git -C <repo> log -1 --oneline`,
 and `gh pr list --head <branch>` for each repo touched this session.
 
-Then continue with Step 3 (confirm) and Step 4 (save). Step 3 shows the `previous` handoff too.
-
-## After saving
-
-If this project's auto-memory has an entry pointing at an earlier handoff of this topic (a
-"start here" line, a handoff path), update that entry to the new path. Do not create a new memory
-just to point at the handoff; `recall handoff <topic>` finds it.
+Then continue with Step 3 (destination) and Step 4 (save). Step 3 shows the `previous` handoff too.
