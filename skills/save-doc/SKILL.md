@@ -19,7 +19,11 @@ investigation findings, or other structured output the user wants kept. If uncle
 
 **Base directory:** `$DOCS_DIR/`
 
-In a POSIX-compatible shell, source the active client's environment file. For Codex use `${CODEX_HOME:-$HOME/.codex}/env`. For Claude Code use `$HOME/.claude/env`. On Windows use Git Bash for the POSIX env file. Keep the file contents private. If the env file is absent, use an explicitly supplied or verified vault path.
+Use `DOCS_DIR` from the current environment, or use the vault workspace path supplied by the
+user or established in project instructions. If the vault is configured in a shell env file,
+load it in a POSIX shell (Git Bash on Windows). Existing setups may use
+`${CODEX_HOME:-$HOME/.codex}/env` for Codex or `~/.claude/env` for Claude Code.
+Pass the verified path as `--docs-dir` when it is not in the current shell environment.
 
 From the project working directory, run this skill's `scripts/suggest-path.py` with Python, in the same shell as the environment load or passing the resolved `--docs-dir`. The helper only reads the existing directory.
 
@@ -37,7 +41,7 @@ prints ranked candidates (with recent filenames), the full folder map, or a prop
    existing project folder; say it is new in Step 3
 4. Read one recent doc in the chosen folder to match its style before writing
 
-**Filename:** `YYYY-MM-DD-short-descriptive-title.md` (lowercase, hyphens)
+**Regular document filename:** `YYYY-MM-DD-short-descriptive-title.md` (lowercase, hyphens)
 - Date-prefixed for chronological sorting
 - Exception: timeless docs (runbooks, guides) skip the date prefix
 
@@ -78,6 +82,7 @@ Content organized with tables, code blocks as appropriate
   characters are letters, digits, `_`, `-`, `/`, and a tag cannot be all digits
 
 Resolve the full path under the verified docs directory. Re-read an existing file immediately before editing, then verify the saved content by reading it back.
+For a new session handoff, publish the draft using the numbered filename procedure in [handoff.md](handoff.md).
 
 ## Step 5: Confirm Save
 
