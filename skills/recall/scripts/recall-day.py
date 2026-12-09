@@ -5,7 +5,7 @@ Usage:
     recall-day.py list DATE_EXPR [--name PROJECT] [--min-msgs N]
     recall-day.py expand SESSION_ID [--max-msgs N]
     recall-day.py projects
-    recall-day.py handoffs [--name TEXT] [--limit N]
+    recall-day.py handoffs [--docs-dir PATH] [--name TEXT] [--limit N]
 
 DATE_EXPR examples: yesterday, today, 2026-02-25, "last tuesday", "this week",
                     "last week", "3 days ago", "last 3 days"
@@ -19,12 +19,13 @@ import argparse
 import os
 import re
 import sys
+from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
 # Add scripts dir to path for common module
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import local_tz as _local_tz, parse_frontmatter, parse_frontmatter_file, parse_iso_timestamp
+from common import handoff_sequence, local_tz as _local_tz, parse_frontmatter, parse_frontmatter_file, parse_iso_timestamp
 
 VAULT_SESSIONS_DIR = os.environ.get('VAULT_SESSIONS_DIR', '')
 VAULT_DIR = os.environ.get('VAULT_DIR', '')
@@ -35,7 +36,7 @@ SESSION_FILE_RE = re.compile(r'^(\d{4}-\d{2}-\d{2})-[0-9a-f]+$')
 def iter_session_files():
     """Yield (date_str, path) for every session markdown file in the vault."""
     if not SESSIONS_DIR or not SESSIONS_DIR.is_dir():
-        print("Error: VAULT_SESSIONS_DIR is not set or missing. Run '. ~/.claude/env' first.", file=sys.stderr)
+        print('Error: set VAULT_SESSIONS_DIR to the synced session archive.', file=sys.stderr)
         sys.exit(1)
     for md_file in SESSIONS_DIR.rglob("*.md"):
         m = SESSION_FILE_RE.match(md_file.stem)
@@ -245,28 +246,33 @@ def cmd_projects(args):
 
 def cmd_handoffs(args):
     """List session handoffs, newest first, optionally filtered by folder/file/topic/project substring."""
-    docs_env = os.environ.get('DOCS_DIR')
-    if not docs_env or not Path(docs_env).is_dir():
-        print("Error: DOCS_DIR is not set or missing. Run '. ~/.claude/env' first.", file=sys.stderr)
+    docs_dir = args.docs_dir
+    if not docs_dir or not docs_dir.is_dir():
+        print('Error: set DOCS_DIR or pass --docs-dir for an existing directory.', file=sys.stderr)
         sys.exit(1)
-    docs_dir = Path(docs_env)
 
-    rows = []
+    groups = defaultdict(list)
     for md in docs_dir.rglob('_session-handoff/*-handoff.md'):
         fm = parse_frontmatter_file(md) or {}
         rel = md.relative_to(docs_dir).as_posix()
         topic, project = str(fm.get('topic') or ''), str(fm.get('project') or '')
         if args.name and not any(args.name.lower() in v.lower() for v in (rel, topic, project)):
             continue
-        rows.append((md.name[:10], md.stat().st_mtime, rel, topic))
+        groups[md.name[:10], md.parent].append((handoff_sequence(md.name), md.stat().st_mtime, rel, topic))
 
-    if not rows:
+    if not groups:
         print("No session handoffs found." + (f" (filter: {args.name})" if args.name else ""))
         return
 
-    rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
+    def group_order(key):
+        day, folder = key
+        return day, max(row[1] for row in groups[key]), folder.as_posix()
+
+    rows = []
+    for day, folder in sorted(groups, key=group_order, reverse=True):
+        rows.extend((day, rel, topic) for _, _, rel, topic in sorted(groups[day, folder], reverse=True))
     print(f"\nSession handoffs in {docs_dir} (newest first)\n")
-    for date, _, rel, topic in rows[:args.limit]:
+    for date, rel, topic in rows[:args.limit]:
         print(f" {date}  {rel}" + (f"  [topic: {topic}]" if topic else ""))
     if len(rows) > args.limit:
         print(f"\n... {len(rows) - args.limit} older (use --limit)")
@@ -293,6 +299,7 @@ def main():
     sub.add_parser('projects', help='List all projects with session counts')
 
     p_handoffs = sub.add_parser('handoffs', help='List session handoffs, newest first')
+    p_handoffs.add_argument('--docs-dir', type=Path, default=os.environ.get('DOCS_DIR'))
     p_handoffs.add_argument('--name', help='Filter by folder, filename, topic, or project (substring)')
     p_handoffs.add_argument('--limit', type=int, default=10, help='Max handoffs to show (default: 10)')
 

@@ -8,11 +8,12 @@
 
 ## 1. Install Skills
 
-Copy skills to `~/.claude/skills/`:
+From the checkout, install the Claude Code exporter and its Python helper:
 
 ```bash
-cp -r skills/recall ~/.claude/skills/
+mkdir -p ~/.claude/skills
 cp -r skills/sync-claude-sessions ~/.claude/skills/
+cp skills/shared_utils.py ~/.claude/skills/
 ```
 
 ## 2. Create `~/.claude/env`

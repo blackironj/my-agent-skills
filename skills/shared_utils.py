@@ -1,17 +1,22 @@
-"""Shared utilities for Claude Code skills.
+"""Shared utilities for session and vault skills.
 
 Single source of truth for text cleaning, message extraction, and timezone helpers.
-Used by: recall, sync-claude-sessions, update-title.
+Used by: recall, save-doc, and sync-claude-sessions.
 
 Import from any script:
     sys.path.insert(0, str(Path(__file__).resolve().parent / ".." / ".."))
-    from skills.common import clean_content, extract_text, STRIP_PATTERNS
+    from shared_utils import clean_content, extract_text, STRIP_PATTERNS
 """
 
 import json
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+
+def handoff_sequence(filename: str) -> int:
+    match = re.match(r"\d{4}-\d{2}-\d{2}-(\d{3})-.+-handoff\.md$", filename)
+    return int(match[1]) if match else 0
 
 # Patterns to strip from user messages.
 # Order matters: combined pattern first, then individual fallbacks for
